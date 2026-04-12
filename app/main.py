@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import engine
 from app import models
+from sqlalchemy import text
 
 from app.routers import upload, papers, ask, auth, semantic_search, projects, insights, literature_review, research_gaps, research_proposal, research_questions, research_path, export_report
 
@@ -15,6 +16,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",  # React dev server
+        "*", # Allow Vercel frontend
     ],
     allow_credentials=True,
     allow_methods=["*"],        # Allow all (GET, POST, OPTIONS, etc.)
@@ -42,6 +44,7 @@ app.include_router(export_report.router)
 @app.on_event("startup")
 async def startup_event():
     async with engine.begin() as conn:
+        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
         await conn.run_sync(models.Base.metadata.create_all)
 
 
