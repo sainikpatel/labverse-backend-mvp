@@ -3,6 +3,7 @@ uvicorn
 sqlalchemy
 asyncpg
 pydantic
+email-validator
 pydantic-settings
 groq
 pdfplumber
