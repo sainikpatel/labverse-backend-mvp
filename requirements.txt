@@ -7,3 +7,14 @@ pydantic-settings
 groq
 pdfplumber
 python-dotenv
+pgvector
+psycopg2-binary
+passlib[bcrypt]
+python-jose[cryptography]
+python-multipart
+reportlab
+beautifulsoup4
+httpx
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+sentence-transformers
