@@ -1,9 +1,9 @@
 import json
 import re
-from sqlalchemy import text
 from groq import Groq
 from app.config import settings
 from app.services.context_builder import build_llm_context
+from app.services.project_chunks import fetch_project_chunks
 
 client = Groq(api_key=settings.GROQ_API_KEY)
 
@@ -30,16 +30,7 @@ async def discover_research_gaps(db, project_id: int, user_id: int) -> dict:
     underexplored intersections and potential research directions.
     """
 
-    result = await db.execute(text("""
-        SELECT c.chunk_text, p.title
-        FROM paper_chunks c
-        JOIN papers p ON p.id = c.paper_id
-        WHERE p.project_id = :project_id
-          AND p.user_id    = :user_id
-        LIMIT 12
-    """), {"project_id": project_id, "user_id": user_id})
-
-    rows = result.fetchall()
+    rows = await fetch_project_chunks(db, project_id, user_id)
 
     if not rows:
         return {"message": "No papers found in this project. Upload papers first.", **_EMPTY}
