@@ -1,7 +1,7 @@
-from sqlalchemy import text
 from groq import Groq
 from app.config import settings
 from app.services.context_builder import build_llm_context
+from app.services.project_chunks import fetch_project_chunks
 
 client = Groq(api_key=settings.GROQ_API_KEY)
 
@@ -12,19 +12,7 @@ async def generate_literature_review(db, project_id: int, user_id: int) -> dict:
     to produce a structured five-section literature review.
     """
 
-    result = await db.execute(text("""
-        SELECT c.chunk_text, p.title
-        FROM paper_chunks c
-        JOIN papers p ON p.id = c.paper_id
-        WHERE p.user_id   = :user_id
-          AND p.project_id = :project_id
-        LIMIT 12
-    """), {
-        "user_id":    user_id,
-        "project_id": project_id,
-    })
-
-    rows = result.fetchall()
+    rows = await fetch_project_chunks(db, project_id, user_id)
 
     if not rows:
         return {"review": "No papers found in this project. Upload papers first."}

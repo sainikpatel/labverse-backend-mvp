@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import text, select
+from sqlalchemy import select
 import json
 import re
 
@@ -10,6 +10,7 @@ from app.database import get_db
 from app.models import Project, User
 from app.security import get_current_user
 from app.services.context_builder import build_llm_context
+from app.services.project_chunks import fetch_project_chunks
 
 router = APIRouter(prefix="/api/projects", tags=["Research Questions"])
 client = Groq(api_key=settings.GROQ_API_KEY)
@@ -45,16 +46,7 @@ async def generate_suggested_questions(
         raise HTTPException(status_code=404, detail="Project not found")
 
     # Fetch paper chunks
-    result = await db.execute(text("""
-        SELECT c.chunk_text, p.title
-        FROM paper_chunks c
-        JOIN papers p ON p.id = c.paper_id
-        WHERE p.project_id = :project_id
-          AND p.user_id    = :user_id
-        LIMIT 10
-    """), {"project_id": project_id, "user_id": current_user.id})
-
-    rows = result.fetchall()
+    rows = await fetch_project_chunks(db, project_id, current_user.id)
 
     if not rows:
         return {"questions": []}

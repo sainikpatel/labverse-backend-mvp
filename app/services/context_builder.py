@@ -1,29 +1,33 @@
+MAX_SECTIONS = 20
+MAX_CHUNK_CHARS = 700
+MAX_TITLE_CHARS = 150
+
+
 async def build_llm_context(rows, max_chars=6000):
     """
     Safely construct context from paper chunks.
     Rules:
-    - Limit number of chunks to max 8
-    - Truncate each chunk to max 700 characters
-    - Always include paper title
-    - Stop once context reaches max_chars
+    - Limit number of chunks to max 20
+    - Truncate each chunk to max 700 characters, or less when there are many
+      chunks, so that every chunk fits
+    - Always include paper title (max 150 characters)
+    - Keep the whole context within max_chars
     - Return combined context string
     """
-    context_parts = []
-    current_size = 0
+    rows = rows[:MAX_SECTIONS]
+    if not rows:
+        return ""
 
-    # Ensure we only process at most 8 chunks
-    for r in rows[:8]:
+    section_chars = max_chars // len(rows)
+    context_parts = []
+
+    for r in rows:
         # Handle dict or object attributes
         chunk_text = getattr(r, 'chunk_text', '') if not isinstance(r, dict) else r.get('chunk_text', '')
         title = getattr(r, 'title', 'Unknown Paper') if not isinstance(r, dict) else r.get('title', 'Unknown Paper')
-        
-        chunk = chunk_text[:700]
-        section = f"Paper: {title}\n{chunk}\n"
 
-        if current_size + len(section) > max_chars:
-            break
-
-        context_parts.append(section)
-        current_size += len(section)
+        header = f"Paper: {(title or 'Unknown Paper')[:MAX_TITLE_CHARS]}\n"
+        chunk = chunk_text[:min(MAX_CHUNK_CHARS, section_chars - len(header) - 2)]
+        context_parts.append(f"{header}{chunk}\n")
 
     return "\n".join(context_parts)
